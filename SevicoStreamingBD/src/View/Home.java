@@ -4,8 +4,8 @@
  */
 package View;
 
-import Conexao.Conexao;
 import Dao.SugestaoDao;
+import Service.SugestaoService;
 import br.com.senac.servicostreaming.model.Sugestao;
 import br.com.senac.servicostreaming.model.Usuario;
 import java.time.format.DateTimeFormatter;
@@ -217,24 +217,29 @@ public class Home extends javax.swing.JFrame {
     }//GEN-LAST:event_btnAvaliacoesActionPerformed
 
     private void btnEnviarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEnviarActionPerformed
-       
-        if(txtSugestoes.getText().isEmpty()){
-            JOptionPane.showMessageDialog(null,"⚠ Nada escrito no campo de sugestões","Erro", JOptionPane.ERROR_MESSAGE);
-            return ;
-        }
         
-        SugestaoDao dao = new SugestaoDao();
-        Conexao c = new Conexao();
-        java.sql.Connection status = c.conectar();
+//        Conexao conexao = new Conexao();
+//        java.sql.Connection status = conexao.conectar();
        
-        if (status == null) {
-            JOptionPane.showMessageDialog(null, "Erro de conexão");
-        } 
         
-        dao.addSugestao(usuario.getId(),usuario.getNome(),txtSugestoes.getText());
+    if(txtSugestoes.getText().isEmpty()){
+        JOptionPane.showMessageDialog(null,"⚠ Nada escrito no campo de sugestões","Erro", JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+
+    SugestaoService sugestaoService = new SugestaoService();
+    boolean enviado = sugestaoService.enviarSugestao(usuario.getId(), usuario.getNome(), txtSugestoes.getText());
+
+    sugestaoService.desconectar();
+
+    if (enviado) {
         atualizarTabela();
-        
         txtSugestoes.setText("");
+        JOptionPane.showMessageDialog(null, "✅ Sugestão enviada com sucesso!", "Sucesso", JOptionPane.INFORMATION_MESSAGE);
+    } else {
+        JOptionPane.showMessageDialog(null, "❌ Erro ao enviar sugestão.", "Erro", JOptionPane.ERROR_MESSAGE);
+    }
+
     }//GEN-LAST:event_btnEnviarActionPerformed
 
     private void btnHomeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHomeActionPerformed

@@ -6,6 +6,7 @@ package View;
 
 import Dao.UserDao;
 import Persistence.Criptografia;
+import Service.UsuarioService;
 import br.com.senac.servicostreaming.model.Usuario;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +18,9 @@ import javax.swing.JOptionPane;
  */
 public class Cadastro extends javax.swing.JFrame {
 
-     List<Usuario> usuarios = new ArrayList<>();
+
+     
+    private UsuarioService usuarioService = new UsuarioService();
      
     public Cadastro() {
         initComponents();
@@ -172,38 +175,34 @@ public class Cadastro extends javax.swing.JFrame {
     }//GEN-LAST:event_txtEmailActionPerformed
 
     private void btnCadastrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCadastrarActionPerformed
-       
-        if(!ValidacaoDados()){
-            return; 
-        }
-       UserDao dao = new UserDao();
-       Usuario user = new Usuario();
-       user.setNome(txtNome.getText());
-       user.setEmail(txtEmail.getText());
-       user.setSenha(Criptografia.getMD5(txtSenha.getText()));
-       String Confirmar = txtConfirmarSenha.getText();
-       
-        if (!Confirmar.equals(txtSenha.getText())) {
 
-            JOptionPane.showMessageDialog(null, "⚠ As senhas não coincidem. Por favor, tente novamente.", "Erro", JOptionPane.ERROR_MESSAGE);
-            return;  // Interrompe o processo se as senhas não coincidirem
-        }
-        
-        int status = dao.cadastrar(user);
+    // Validação local da tela (campos não podem estar vazios)
+    if (!validacaoCampos()) return;
+
+    String nome = txtNome.getText();
+    String email = txtEmail.getText();
+    String senha = String.valueOf(txtSenha.getPassword());
+    String confirmarSenha = String.valueOf(txtConfirmarSenha.getPassword());
+
+    Usuario user = new Usuario();
+    user.setNome(nome);
+    user.setEmail(email);
+    user.setSenha(senha);
+
+    // Cadastrar via service
+    String resultado = usuarioService.cadastrarUsuario(user, confirmarSenha);
+    
+
+    if (resultado.equals("SUCESSO")) {
+        limparCampos();
+        JOptionPane.showMessageDialog(null, "✅ Usuário cadastrado com sucesso!", "Sucesso", JOptionPane.INFORMATION_MESSAGE);
+    } else {
+        JOptionPane.showMessageDialog(null,"❌" + resultado, "Erro", JOptionPane.ERROR_MESSAGE);
+     }
+    
+    // **Desconectar o DAO ao final**
+    usuarioService.desconectar();
        
-        if (status > 0) {
-        txtEmail.setText("");
-        txtSenha.setText("");
-        txtConfirmarSenha.setText("");
-        txtNome.setText("");
-        JOptionPane.showMessageDialog(null, "✅ Usuário cadastrado com sucesso!", "Sucesso",
-        JOptionPane.INFORMATION_MESSAGE);
-       }
-        else{  
-            JOptionPane.showMessageDialog(null, "❌ Erro ao cadastrar usuário.", "Erro", JOptionPane.ERROR_MESSAGE);
-        }
-        
-        dao.desconectar();
     }//GEN-LAST:event_btnCadastrarActionPerformed
 
     private void txtNomeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtNomeActionPerformed
@@ -275,47 +274,23 @@ public class Cadastro extends javax.swing.JFrame {
     // End of variables declaration//GEN-END:variables
 
   
-    private boolean ValidacaoDados() {
-
-    boolean emailValido = txtEmail.getText().matches("^[\\w.-]+@[a-zA-Z\\d.-]+\\.[a-zA-Z]{2,}$");
-
-    try {
-       
+    private boolean validacaoCampos() {
+     // Apenas verifica se os campos não estão vazios
         if (txtNome.getText().isEmpty() ||
             txtEmail.getText().isEmpty() ||
             String.valueOf(txtSenha.getPassword()).isEmpty() ||
             String.valueOf(txtConfirmarSenha.getPassword()).isEmpty()) {
-
             JOptionPane.showMessageDialog(null, "⚠ Preencha todos os campos.", "Erro", JOptionPane.ERROR_MESSAGE);
             return false;
         }
-
-        if (!txtNome.getText().matches("[a-zA-Z0-9_]+")) {
-            JOptionPane.showMessageDialog(null, "⚠ O nome de usuário só pode conter letras, números e _.","Erro", JOptionPane.ERROR_MESSAGE);
-            return false;
-        }
-
-        if (!emailValido) {
-            JOptionPane.showMessageDialog(null, "⚠ Email inválido! Use um formato válido (exemplo@dominio.com).", "Erro", JOptionPane.ERROR_MESSAGE);
-            return false;
-        }
-        
-        if (String.valueOf(txtSenha.getPassword()).length() < 4) {
-            JOptionPane.showMessageDialog(null, "⚠ A senha deve ter no mínimo 4 caracteres.", "Erro", JOptionPane.ERROR_MESSAGE);
-            return false;
-        }
-
-        if (!String.valueOf(txtSenha.getPassword()).equals(String.valueOf(txtConfirmarSenha.getPassword()))) {
-            JOptionPane.showMessageDialog(null, "⚠ As senhas não coincidem!", "Erro", JOptionPane.ERROR_MESSAGE);
-            return false;
-        }
-
-    } catch (Exception e) {
-        JOptionPane.showMessageDialog(null, "Ocorreu um erro: " + e.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
-        return false;
+       return true;
     }
-
-    return true;
-}
+    
+    private void limparCampos() {
+        txtNome.setText("");
+        txtEmail.setText("");
+        txtSenha.setText("");
+        txtConfirmarSenha.setText("");
+    }
 
 }

@@ -40,3 +40,16 @@ aplicativos, além de permitir que os usuários contribuam com sugestões para o
 
 . Mais Melhorias:
 - Outras funções serão adicionadas com base no feedback dos usuários.
+
+## Refatorações e Princípios SOLID Aplicados
+
+Durante esta etapa (Etapa 6), o código foi **refatorado** para aplicar princípios de projeto SOLID, com foco especial em **responsabilidade única (S)** e **aberto/fechado (O)**.  
+
+**Principais mudanças:**
+- **Service/**: novas classes para concentrar a lógica de negócio, retirando-a das Views.  
+- **Validacao/**: classes criadas para tratar exclusivamente das validações.  
+- **View/**: telas Swing simplificadas, agora apenas chamam Services e Validators.  
+- **Persistence/Criptografia.java**: troca de MD5 por SHA, garantindo segurança e responsabilidade única.  
+- **DAO/**: mantiveram a responsabilidade de acesso a dados, com ajustes pontuais para integração com os Services.  
+
+Essas mudanças deixaram o sistema **mais organizado, reutilizável e fácil de manter**, preparando o código para futuras expansões e integração com o ambiente web.

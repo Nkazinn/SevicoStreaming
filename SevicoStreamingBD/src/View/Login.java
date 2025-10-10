@@ -7,6 +7,7 @@ package View;
 import Conexao.Conexao;
 import Dao.UserDao;
 import Persistence.Criptografia;
+import Service.UsuarioService;
 import br.com.senac.servicostreaming.model.Usuario;
 import com.sun.jdi.connect.spi.Connection;
 import javax.swing.JOptionPane;
@@ -150,47 +151,42 @@ public class Login extends javax.swing.JFrame {
 
     private void btnLogin1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLogin1ActionPerformed
        
-          if (!ValidacaoDados()) {
+        // Valida se os campos foram preenchidos
+        if (!validarLoginCampos()) {
             return;  
         }
-          
-        UserDao dao = new UserDao();
-        Usuario u = new Usuario();
-        Conexao c = new Conexao();
-        java.sql.Connection status = c.conectar();
-       
-        if (status == null) {
-            JOptionPane.showMessageDialog(null, "Erro de conexão");
-        }
-        
-        u.setEmail(txtEmail.getText().trim());
-        u.setSenha(Criptografia.getMD5(txtSenha.getText().trim()));
-        
-        u = dao.validar(u);
-        
-        if(u!=null){
-            
-            JOptionPane.showMessageDialog(null, "Olá usuário, sua permissão é de " + u.getTipo() + ". Seja bem-vindo!", "Sucesso",
-                    JOptionPane.INFORMATION_MESSAGE);
-            
-            if (u.getTipo().equalsIgnoreCase("Administrador")) {
-                CadastrarS cadastrar = new CadastrarS(u);
+
+        String email = txtEmail.getText().trim();
+        String senha = String.valueOf(txtSenha.getPassword()).trim();
+
+        // Instancia o service
+        UsuarioService usuarioService = new UsuarioService();
+
+        // Agora login retorna Usuario ou null
+        Usuario usuario = usuarioService.login(email, senha);
+
+        if (usuario != null) {
+            JOptionPane.showMessageDialog(null, 
+                "Olá usuário, sua permissão é de " + usuario.getTipo() + ". Seja bem-vindo!", 
+                "Sucesso", JOptionPane.INFORMATION_MESSAGE);
+
+            if ("Administrador".equalsIgnoreCase(usuario.getTipo())) {
+                CadastrarS cadastrar = new CadastrarS(usuario);
                 cadastrar.setVisible(true);
-                this.dispose();
             } else {
-                Home home = new Home(u);
+                Home home = new Home(usuario);
                 home.setVisible(true);
-                this.dispose();
             }
-            txtEmail.setText("");
-            txtSenha.setText("");
+            this.dispose();
+
         } else {
-            JOptionPane.showMessageDialog(null,"⚠ Usuário não encontrado.Login ou senha estão errados.", "Erro", JOptionPane.ERROR_MESSAGE);
-            return;
-        }  
-        
-        dao.desconectar();
-        
+            JOptionPane.showMessageDialog(null,
+                "⚠ Usuário não encontrado. Login ou senha estão incorretos.", 
+                "Erro", JOptionPane.ERROR_MESSAGE);
+        }
+
+        // Desconecta a conexão do DAO
+        usuarioService.desconectar();
     }//GEN-LAST:event_btnLogin1ActionPerformed
 
     /**
@@ -244,22 +240,24 @@ public class Login extends javax.swing.JFrame {
     private javax.swing.JPasswordField txtSenha;
     // End of variables declaration//GEN-END:variables
 
- private boolean ValidacaoDados() {
-     
-        try {
-            if (txtSenha.getText().isEmpty() || txtEmail.getText().isEmpty()) {
-                JOptionPane.showMessageDialog(null, "⚠ Preencha todos os campos.","Erro", JOptionPane.ERROR_MESSAGE);
-                return false;
-            }
-
-        } catch (Exception e) {
-            // Tratamento genérico para outros erros inesperados
-            javax.swing.JOptionPane.showMessageDialog(this, "Ocorreu um erro: " + e.getMessage(), "Erro", javax.swing.JOptionPane.ERROR_MESSAGE);
-            return false;
-        }
-
-        return true;
+    private boolean validarLoginCampos() {
+    if (txtEmail.getText().isEmpty() || String.valueOf(txtSenha.getPassword()).isEmpty()) {
+        JOptionPane.showMessageDialog(null, "⚠ Preencha todos os campos.", "Erro", JOptionPane.ERROR_MESSAGE);
+        return false;
     }
+
+    if (!txtEmail.getText().matches("^[\\w.-]+@[a-zA-Z\\d.-]+\\.[a-zA-Z]{2,}$")) {
+        JOptionPane.showMessageDialog(null, "⚠ Email inválido! Use um formato válido (exemplo@dominio.com).", "Erro", JOptionPane.ERROR_MESSAGE);
+        return false;
+    }
+
+    if (String.valueOf(txtSenha.getPassword()).length() < 4) {
+        JOptionPane.showMessageDialog(null, "⚠ A senha deve ter no mínimo 4 caracteres.", "Erro", JOptionPane.ERROR_MESSAGE);
+        return false;
+    }
+
+    return true;
+ }
 
 }
     

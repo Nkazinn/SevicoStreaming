@@ -4,9 +4,7 @@
  */
 package View;
 
-import Dao.AvaliarDao;
-import Dao.CadastrarDao;
-import Dao.UserDao;
+import Service.AvaliacaoService;
 import br.com.senac.servicostreaming.model.Avaliacaom;
 import br.com.senac.servicostreaming.model.Conteudo;
 import br.com.senac.servicostreaming.model.Usuario;
@@ -20,15 +18,17 @@ import javax.swing.JOptionPane;
 public class Avaliacao extends javax.swing.JFrame {
 
     private Usuario usuario;
+    private AvaliacaoService avaliacaoService;
+
     
-    public Avaliacao() {
+      public Avaliacao() {
         initComponents();
     }
-    
+
      public Avaliacao(Usuario u) {
-         
         initComponents();
         this.usuario = u;
+        this.avaliacaoService = new AvaliacaoService();
         configurarBotoesPorTipoUsuario(usuario);
         
         if (usuario != null) {
@@ -283,22 +283,19 @@ public class Avaliacao extends javax.swing.JFrame {
     }//GEN-LAST:event_txtNotaActionPerformed
 
     private void btnPesquisarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPesquisarActionPerformed
-       if(!ValidacaoID()) {
+    if(!ValidacaoID()) {
          return;   
        }
-        
+
        int idPesquisa = Integer.parseInt(txtId.getText());
-        
-        AvaliarDao dao = new AvaliarDao();
-        Conteudo conteudo = dao.getConteudoId(idPesquisa);
-        
-        if(conteudo==null){
-            JOptionPane.showMessageDialog(null,"Conteúdo não encontrado");
-        }
-        else{
-            txtId2.setText(String.valueOf(conteudo.getId()));
-            txtNome.setText(conteudo.getTitulo());
-        }
+       Conteudo conteudo = avaliacaoService.buscarConteudoPorId(idPesquisa);
+
+       if(conteudo == null){
+           JOptionPane.showMessageDialog(null,"Conteúdo não encontrado");
+       } else {
+           txtId2.setText(String.valueOf(conteudo.getId()));
+           txtNome.setText(conteudo.getTitulo());
+       }
     }//GEN-LAST:event_btnPesquisarActionPerformed
 
     private void txtId2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtId2ActionPerformed
@@ -310,32 +307,26 @@ public class Avaliacao extends javax.swing.JFrame {
         return;  
         }
         
-        int id = Integer.parseInt(txtId.getText());
+        int idConteudo = Integer.parseInt(txtId.getText());
         int nota = Integer.parseInt(txtNota.getText());
-        
-        UserDao userDao = new UserDao();
-        CadastrarDao cadastrarDao = new CadastrarDao();
-        AvaliarDao dao = new AvaliarDao();
-        
-        int idUsuario = usuario.getId();
-        
-        Usuario usuario = userDao.buscarPorId(idUsuario);
-        Conteudo conteudo = cadastrarDao.buscarPorId(id);
-        
-        Avaliacaom avaliacaom = new Avaliacaom();
-        
-        avaliacaom.setNota(nota);
-        avaliacaom.setConteudo(conteudo);
-        avaliacaom.setUsuario(usuario);
-        
-        dao.atualizar(avaliacaom);
-        
+
+        Avaliacaom avaliacao = new Avaliacaom();
+        avaliacao.setNota(nota);
+        avaliacao.setUsuario(usuario);
+
+        Conteudo conteudo = avaliacaoService.buscarConteudoPorId(idConteudo);
+        avaliacao.setConteudo(conteudo);
+
+        avaliacaoService.salvarAvaliacao(avaliacao);
+
         JOptionPane.showMessageDialog(null,"Atualização feita com sucesso");
-        
+
         txtId.setText("");
         txtId2.setText("");
         txtNome.setText("");
         txtNota.setText("");
+        
+        avaliacaoService.desconectar();
         
     }//GEN-LAST:event_btnAvaliarActionPerformed
 
@@ -409,11 +400,11 @@ public class Avaliacao extends javax.swing.JFrame {
     private javax.swing.JTextField txtNota;
     // End of variables declaration//GEN-END:variables
 
-    public void configurarBotoesPorTipoUsuario(Usuario u) {
+    public void configurarBotoesPorTipoUsuario(Usuario usuario) {
     
-    if (u.getTipo().equalsIgnoreCase("Administrador")) {
+    if (usuario.getTipo().equalsIgnoreCase("Administrador")) {
         btnCadastro.setEnabled(true);
-    } else if (u.getTipo().equalsIgnoreCase("usuario")) {
+    } else if (usuario.getTipo().equalsIgnoreCase("usuario")) {
         btnCadastro.setEnabled(false);
         btnCadastro.setVisible(false);
     } else {
@@ -425,7 +416,7 @@ public class Avaliacao extends javax.swing.JFrame {
     
     private boolean ValidacaoDados() {
          
-       boolean notaB = txtNota.getText().matches("[0-5]");
+       boolean notaB = txtNota.getText().matches("[1-5]");
          
         try {
             if (txtNota.getText().isEmpty()) {

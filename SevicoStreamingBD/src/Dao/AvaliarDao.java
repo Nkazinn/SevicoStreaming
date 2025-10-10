@@ -7,13 +7,12 @@ package Dao;
 import Conexao.Conexao;
 import br.com.senac.servicostreaming.model.Avaliacaom;
 import br.com.senac.servicostreaming.model.Conteudo;
-import br.com.senac.servicostreaming.model.Usuario;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-public class AvaliarDao {
+public class AvaliarDao  {
     
     PreparedStatement st;
     ResultSet rs;
@@ -25,6 +24,7 @@ public class AvaliarDao {
         this.con = (Connection) this.conexao.conectar();
     }
     
+     
      public Conteudo getConteudoId (int id){
          String sql = "SELECT * FROM conteudos WHERE id = ?";
          try {
@@ -48,6 +48,7 @@ public class AvaliarDao {
       }
   }
      
+    
     public int atualizar(Avaliacaom avaliacao) {
         
     int status; 
@@ -74,5 +75,13 @@ public class AvaliarDao {
         return ex.getErrorCode();
     }
  }
+    
+    public void desconectar() {
+    try {
+        con.close();
+    } catch (SQLException ex) {
+        //pode-se deixar vazio para evitar uma mensagem de erro desnecessária ao usuário
+    }
+   }
     
 }

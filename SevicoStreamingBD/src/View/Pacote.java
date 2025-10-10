@@ -5,6 +5,7 @@
 package View;
 
 import Conexao.Conexao;
+import Dao.AvaliarDao;
 import Dao.CartaoDao;
 import Dao.PacoteDao;
 import Dao.UserDao;
@@ -12,7 +13,6 @@ import br.com.senac.servicostreaming.model.Cartao;
 import br.com.senac.servicostreaming.model.PacoteM;
 import br.com.senac.servicostreaming.model.Usuario;
 import javax.swing.JOptionPane;
-import javax.swing.table.DefaultTableModel;
 
 /**
  *
@@ -23,6 +23,7 @@ public class Pacote extends javax.swing.JFrame {
     private Usuario usuario;
     private Cartao cartao;
     private PacoteM pacote;
+    private AvaliarDao avaliarDao;
     
     public Pacote() {
         initComponents();
@@ -336,11 +337,11 @@ public class Pacote extends javax.swing.JFrame {
         return;  
         }    
         
-    PacoteDao pDao = new PacoteDao();
-    UserDao dao = new UserDao();
-    Conexao c = new Conexao();
+    PacoteDao pacoteDao = new PacoteDao();
+    UserDao userDao = new UserDao();
+    Conexao conexao = new Conexao();
              
-    java.sql.Connection status = c.conectar();  
+    java.sql.Connection status = conexao.conectar();  
     
     if (status == null) {
             JOptionPane.showMessageDialog(null, "Erro de conexão");
@@ -348,7 +349,7 @@ public class Pacote extends javax.swing.JFrame {
         
     String pacoteSelecionado = cboxPacote.getSelectedItem().toString();
     
-    pacote = pDao.buscarPacotePorNome(pacoteSelecionado);
+    pacote = pacoteDao.buscarPacotePorNome(pacoteSelecionado);
 
     if (pacote == null) {
         JOptionPane.showMessageDialog(null, "Pacote não encontrado!");
@@ -365,7 +366,7 @@ public class Pacote extends javax.swing.JFrame {
     if (resposta == JOptionPane.YES_OPTION) { 
         
     int idUsuario = usuario.getId();
-    Usuario usuarioRecuperado = dao.buscarPorId(idUsuario);
+    Usuario usuarioRecuperado = userDao.buscarPorId(idUsuario);
     
     if (usuarioRecuperado == null) {
     JOptionPane.showMessageDialog(null, "Usuário não encontrado. Insira um cartão apenas para usuários existentes.");
@@ -381,7 +382,7 @@ public class Pacote extends javax.swing.JFrame {
     usuario.setPossuiPacote("Sim");
     
     int idPacote = pacote.getId();
-    PacoteM p = pDao.buscarPorId(idPacote);
+    PacoteM p = pacoteDao.buscarPorId(idPacote);
     usuario.setPacote(p);
 
     // Criar objeto Cartao e PacoteCartao
@@ -398,7 +399,7 @@ public class Pacote extends javax.swing.JFrame {
     CartaoDao cartaoDAO = new CartaoDao();
 
         int statusCartao = cartaoDAO.addCartao(cartao);
-        boolean statusUsuario = dao.atualizar(pacote,usuarioRecuperado);
+        boolean statusUsuario = userDao.atualizar(pacote,usuarioRecuperado);
         
         if (statusCartao == 1 && statusUsuario) {
             JOptionPane.showMessageDialog(null, "Compra realizada com sucesso!");
@@ -410,7 +411,7 @@ public class Pacote extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(null, "Compra cancelada.");
         }
 
-        dao.desconectar();
+        userDao.desconectar();
     }//GEN-LAST:event_btnComprarActionPerformed
 
     private void txtCpfActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtCpfActionPerformed
