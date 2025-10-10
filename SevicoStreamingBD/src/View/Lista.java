@@ -4,7 +4,7 @@
  */
 package View;
 
-import Dao.CadastrarDao;
+import Service.ConteudoService;
 import br.com.senac.servicostreaming.model.Conteudo;
 import br.com.senac.servicostreaming.model.Usuario;
 import java.util.List;
@@ -39,33 +39,33 @@ public class Lista extends javax.swing.JFrame {
     }
     
       private void preencherTabela() {
-                CadastrarDao cadastrarDao = new CadastrarDao();
-            
-                String titulo = txtBusca.getText();
-                
-                List<Conteudo> listaConteudos = cadastrarDao.getConteudos(titulo);
-            
-                DefaultTableModel tabelaListagem = (DefaultTableModel) tblListagem.getModel();
-                
-                //linha filtro dinâmico
-                tabelaListagem.setNumRows(0);
+        ConteudoService conteudoService = new ConteudoService();
 
-                 TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(tabelaListagem);
-                 tblListagem.setRowSorter(sorter);
-                      
-                for (Conteudo c : listaConteudos) { 
-                    Object[] obj = new Object[] { 
-                        c.getId(),           
-                        c.getTitulo(), 
-                        c.getTipoConteudo(),
-                        c.getQuantiEpisodios(),
-                        c.getDataLancamento(),
-                        c.getAutor(),
-                        c.getDescricao(),
-                    };
-                    tabelaListagem.addRow(obj);
-                }    
-            }
+        String titulo = txtBusca.getText();
+
+        List<Conteudo> listaConteudos = conteudoService.listarConteudos(titulo);
+
+        DefaultTableModel tabelaListagem = (DefaultTableModel) tblListagem.getModel();
+        tabelaListagem.setNumRows(0);
+
+        TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(tabelaListagem);
+        tblListagem.setRowSorter(sorter);
+
+        for (Conteudo conteudo : listaConteudos) {
+            Object[] obj = new Object[] {
+                conteudo.getId(),
+                conteudo.getTitulo(),
+                conteudo.getTipoConteudo(),
+                conteudo.getQuantiEpisodios(),
+                conteudo.getDataLancamento(),
+                conteudo.getAutor(),
+                conteudo.getDescricao(),
+            };
+            tabelaListagem.addRow(obj);
+        }
+
+        conteudoService.desconectar(); // fecha a conexão   
+      }
 
     /**
      * This method is called from within the constructor to initialize the form.

@@ -92,4 +92,12 @@ public class SugestaoDao {
 
         return lista;
     }
+    
+        public void desconectar() {
+        try {
+            con.close();
+        } catch (SQLException ex) {
+            //pode-se deixar vazio para evitar uma mensagem de erro desnecessária ao usuário
+        }
+    }
 }

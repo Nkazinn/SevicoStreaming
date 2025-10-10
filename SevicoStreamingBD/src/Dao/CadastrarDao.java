@@ -122,4 +122,12 @@ public class CadastrarDao {
         return conteudo;  // Retorna o conteúdo encontrado ou null caso não exista
     }
    
+    public void desconectar() {
+    try {
+        con.close();
+    } catch (SQLException ex) {
+        //pode-se deixar vazio para evitar uma mensagem de erro desnecessária ao usuário
+    }
+   }
+   
 }

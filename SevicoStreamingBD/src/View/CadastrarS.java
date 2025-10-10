@@ -4,13 +4,11 @@
  */
 package View;
 
-import Conexao.Conexao;
-import Dao.CadastrarDao;
-import Dao.UserDao;
+import Dao.AvaliarDao;
+import Service.ConteudoService;
+import Validacao.ValidadorSerie;
 import br.com.senac.servicostreaming.model.Conteudo;
 import br.com.senac.servicostreaming.model.Usuario;
-import java.util.ArrayList;
-import java.util.List;
 import javax.swing.JOptionPane;
 
 
@@ -21,6 +19,7 @@ import javax.swing.JOptionPane;
 public class CadastrarS extends javax.swing.JFrame {
 
     private Usuario usuario;
+    private AvaliarDao avaliarDao;
     
     public CadastrarS() {
         initComponents();
@@ -280,13 +279,7 @@ public class CadastrarS extends javax.swing.JFrame {
         return;  
         }
         
-        UserDao dao2 = new UserDao();
         Conteudo conteudo = new Conteudo();
-        CadastrarDao dao = new CadastrarDao();
-        Conexao c = new Conexao();
-        java.sql.Connection status = c.conectar();
-        int resposta;
-        
         conteudo.setTipoConteudo(cboxTipo.getSelectedItem().toString());
         conteudo.setTitulo(txtNome.getText());
         conteudo.setQuantiEpisodios(Integer.parseInt(txtEpisodios.getText()));
@@ -294,20 +287,17 @@ public class CadastrarS extends javax.swing.JFrame {
         conteudo.setAutor(txtAutor.getText());
         conteudo.setDescricao(txtDescricao.getText());
         
-        if (status == null) {
-            JOptionPane.showMessageDialog(null, "Erro de conexão");
-        }  {
-            resposta = dao.salvar(conteudo);
-            if (resposta == 1) {
-                JOptionPane.showMessageDialog(null, "Dados incluidos com sucesso");
-            } else if (resposta == 1062) {
-                JOptionPane.showMessageDialog(null, "Filme já foi cadastrada");
-            } else {
-                JOptionPane.showMessageDialog(null, "Erro ao tentar inserir dados");
-            }
+        // Chama o service responsável pelo cadastro
+            ConteudoService conteudoService = new ConteudoService();
+            int resposta = conteudoService.cadastrarConteudo(conteudo);
             
-            dao2.desconectar();
-        } 
+        switch (resposta) {
+            case 1 -> JOptionPane.showMessageDialog(null, "Dados incluídos com sucesso!");
+            case 1062 -> JOptionPane.showMessageDialog(null, "Filme já foi cadastrado!");
+            default -> JOptionPane.showMessageDialog(null, "Erro ao tentar inserir dados.");
+        }
+        
+        conteudoService.desconectar();
         
         txtEpisodios.setText("");
         txtData.setText("");
@@ -427,41 +417,28 @@ public class CadastrarS extends javax.swing.JFrame {
 
      private boolean ValidacaoDados() {
          
-       boolean dataB = txtData.getText().matches("[0-9]{2}[/][0-9]{2}[/][0-9]{4}");
-       String autorB = txtAutor.getText();
-         
-        try {
-            if (txtNome.getText().isEmpty() || txtEpisodios.getText().isEmpty() || txtData.getText().isEmpty() || txtAutor.getText().isEmpty() || txtDescricao.getText().isEmpty()) {
-                JOptionPane.showMessageDialog(null, "⚠ Preencha todos os campos.","Erro", JOptionPane.ERROR_MESSAGE);
-                return false;
-            }
-            
-            try {
-                int numeroEp = Integer.parseInt(txtEpisodios.getText());
-            } catch (NumberFormatException e) {
-                JOptionPane.showMessageDialog(null, "⚠️ O Número de Episódios deve conter apenas números!", "Erro", JOptionPane.ERROR_MESSAGE);
-                return false;
-            }
-            
-            if (dataB == false) {
-                javax.swing.JOptionPane.showMessageDialog(null, "⚠️ Data precisa ser no formato dd/mm/aaaa e não pode conter letras\n", "Erro", javax.swing.JOptionPane.ERROR_MESSAGE);
-                return false;
-            }
-            
-            if (autorB.matches(".*\\d.*")) {
-                javax.swing.JOptionPane.showMessageDialog(null, "⚠ Nome do autor não pode conter números", "Erro", javax.swing.JOptionPane.ERROR_MESSAGE);
-                return false;
-            }
-            
-
-        } catch (Exception e) {
-            // Tratamento genérico para outros erros inesperados
-            javax.swing.JOptionPane.showMessageDialog(this, "Ocorreu um erro: " + e.getMessage(), "Erro", javax.swing.JOptionPane.ERROR_MESSAGE);
-            return false;
-        }
-
-        return true;
+    if (!ValidadorSerie.validarCampos(txtNome.getText(), txtEpisodios.getText(), txtData.getText(), txtAutor.getText(), txtDescricao.getText())) {
+        JOptionPane.showMessageDialog(null, "⚠ Preencha todos os campos.", "Erro", JOptionPane.ERROR_MESSAGE);
+        return false;
     }
+
+    if (!ValidadorSerie.validarEpisodios(txtEpisodios.getText())) {
+        JOptionPane.showMessageDialog(null, "⚠ O Número de Episódios deve conter apenas números!", "Erro", JOptionPane.ERROR_MESSAGE);
+        return false;
+    }
+
+    if (!ValidadorSerie.validarData(txtData.getText())) {
+        JOptionPane.showMessageDialog(null, "⚠ Data precisa ser no formato dd/mm/aaaa", "Erro", JOptionPane.ERROR_MESSAGE);
+        return false;
+    }
+
+    if (!ValidadorSerie.validarAutor(txtAutor.getText())) {
+        JOptionPane.showMessageDialog(null, "⚠ Nome do autor não pode conter números", "Erro", JOptionPane.ERROR_MESSAGE);
+        return false;
+    }
+
+    return true; 
+}
   
     public void configurarBotoesPorTipoUsuario(Usuario u) {
     

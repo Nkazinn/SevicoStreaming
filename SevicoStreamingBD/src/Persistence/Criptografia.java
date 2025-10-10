@@ -10,13 +10,13 @@ import java.security.NoSuchAlgorithmException;
 
 public class Criptografia {
  
-    public static String getMD5(String texto) {
+    public static String getSHA(String texto) {
         try {
 
-            // O método estático getInstance é chamado com hash MD5
-            MessageDigest md = MessageDigest.getInstance("MD5");
+            // O método estático getInstance é chamado com SHA-256
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
 
-            // O método digest() é chamado para calcular a hash da mensagem
+            // O método digest() é chamado para calcular o SHA da mensagem
             // E enfim temos o vetor da mensagem
             byte[] messageDigest = md.digest(texto.getBytes());
 
@@ -25,7 +25,7 @@ public class Criptografia {
 
             // A mensagem em BigInt é convertida para hexadecimal
             String hashtext = no.toString(16);
-            while (hashtext.length() < 32) {
+            while (hashtext.length() < 64) {
                 hashtext = "0" + hashtext;
             }
             return hashtext;
