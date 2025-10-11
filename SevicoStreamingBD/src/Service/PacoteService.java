@@ -55,4 +55,20 @@ public class PacoteService {
         }
     }
     
+     /**
+     * Calcula o valor final do pacote conforme a forma de pagamento.
+     * Se for crédito, o preço aumenta 10%. Caso contrário, permanece igual.
+     */
+    public double calcularValorFinal(PacoteM pacote, String formaPagamento) {
+        if (pacote == null || formaPagamento == null) {
+            throw new IllegalArgumentException("Pacote e forma de pagamento não podem ser nulos");
+        }
+
+        double valorBase = pacote.getValor();
+        if (formaPagamento.equalsIgnoreCase("Crédito")) {
+            return valorBase * 1.10; // aumento de 10%
+        }
+        return valorBase;
+    }
+    
 }
