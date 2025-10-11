@@ -9,6 +9,7 @@ import Dao.AvaliarDao;
 import Dao.CartaoDao;
 import Dao.PacoteDao;
 import Dao.UserDao;
+import Service.PacoteService;
 import br.com.senac.servicostreaming.model.Cartao;
 import br.com.senac.servicostreaming.model.PacoteM;
 import br.com.senac.servicostreaming.model.Usuario;
@@ -337,9 +338,11 @@ public class Pacote extends javax.swing.JFrame {
         return;  
         }    
         
+    CartaoDao cartaoDao = new CartaoDao();
     PacoteDao pacoteDao = new PacoteDao();
     UserDao userDao = new UserDao();
     Conexao conexao = new Conexao();
+    PacoteService service = new PacoteService();
              
     java.sql.Connection status = conexao.conectar();  
     
@@ -348,70 +351,68 @@ public class Pacote extends javax.swing.JFrame {
         }
         
     String pacoteSelecionado = cboxPacote.getSelectedItem().toString();
-    
     pacote = pacoteDao.buscarPacotePorNome(pacoteSelecionado);
 
     if (pacote == null) {
         JOptionPane.showMessageDialog(null, "Pacote não encontrado!");
         return;
     }
+    
+    //Captura o tipo de pagamento selecionado
+    String pagamento = (String) cboxPagamento.getSelectedItem();
+
+    //Calcula o valor final com base no tipo de pagamento
+    double valorFinal = service.calcularValorFinal(pacote, pagamento);
 
     int resposta = JOptionPane.showConfirmDialog(
     null, 
-    "O preço do " + pacote.getNome() + " é R$ " + pacote.getValor() + ".\nDeseja realmente comprar?", 
+    "O preço do " + pacote.getNome() + " é R$ " + valorFinal + " (" + pagamento + ").\nDeseja realmente comprar?", 
     "Confirmação de Compra", 
     JOptionPane.YES_NO_OPTION
  );
     
-    if (resposta == JOptionPane.YES_OPTION) { 
-        
+    if (resposta != JOptionPane.YES_OPTION) { 
+        JOptionPane.showMessageDialog(null, "Compra cancelada.");
+        return;
+    }
+
     int idUsuario = usuario.getId();
     Usuario usuarioRecuperado = userDao.buscarPorId(idUsuario);
     
     if (usuarioRecuperado == null) {
-    JOptionPane.showMessageDialog(null, "Usuário não encontrado. Insira um cartão apenas para usuários existentes.");
-    return; // Interrompe a operação se o usuário não existir
-}
-        
-    String numeroCartao = txtNumero.getText();
-    String nomeTitular = txtNome.getText();
-    String validade = txtValidade.getText();
-    String codigoSeguranca = txtCodigo.getText();
-    String pagamento = cboxPagamento.getSelectedItem().toString();
-    
-    usuario.setPossuiPacote("Sim");
-    
-    int idPacote = pacote.getId();
-    PacoteM p = pacoteDao.buscarPorId(idPacote);
-    usuario.setPacote(p);
+        JOptionPane.showMessageDialog(null, "Usuário não encontrado. Insira um cartão apenas para usuários existentes.");
+        return;
+    }
 
-    // Criar objeto Cartao e PacoteCartao
+    //Coleta dados do cartão
+    String numeroCartao = txtNumero.getText().trim();
+    String nomeTitular = txtNome.getText().trim();
+    String validade = txtValidade.getText().trim();
+    String codigoSeguranca = txtCodigo.getText().trim();
 
+    // Atualiza informações do usuário e pacote
+    usuarioRecuperado.setPossuiPacote("Sim");
+    usuarioRecuperado.setPacote(pacote);
+
+    //Cria e cadastra o cartão
     Cartao cartao = new Cartao();
-    
     cartao.setNomeTitular(nomeTitular);
     cartao.setNumero(numeroCartao);
     cartao.setValidade(validade);
     cartao.setCodigoSeguranca(codigoSeguranca);
     cartao.setTipo(pagamento);
     cartao.setUsuario(usuarioRecuperado);
+
+    int statusCartao = cartaoDao.addCartao(cartao);
+    boolean statusUsuario = userDao.atualizar(pacote, usuarioRecuperado);
+        
+    if (statusCartao == 1 && statusUsuario) {
+        JOptionPane.showMessageDialog(null, "Compra realizada com sucesso! Valor total: R$ " + valorFinal);
+    } else {
+        JOptionPane.showMessageDialog(null, "Erro ao processar a compra!", "Erro", JOptionPane.ERROR_MESSAGE);
+    }
     
-    CartaoDao cartaoDAO = new CartaoDao();
-
-        int statusCartao = cartaoDAO.addCartao(cartao);
-        boolean statusUsuario = userDao.atualizar(pacote,usuarioRecuperado);
-        
-        if (statusCartao == 1 && statusUsuario) {
-            JOptionPane.showMessageDialog(null, "Compra realizada com sucesso!");
-        } else {
-            JOptionPane.showMessageDialog(null, "Erro ao processar a compra!", "Erro", JOptionPane.ERROR_MESSAGE);
-        }
-        
-        } else {
-            JOptionPane.showMessageDialog(null, "Compra cancelada.");
-        }
-
-        userDao.desconectar();
+    userDao.desconectar();
     }//GEN-LAST:event_btnComprarActionPerformed
 
     private void txtCpfActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtCpfActionPerformed
